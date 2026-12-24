@@ -11,22 +11,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [old, new]
+        kind: [new]
     steps:
       - uses: actions/checkout@v4
         with: {submodules: recursive, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: "22.13.0"}
       - name: Build the extension
-        run: npm ci && npm run compile && npm run package && mkdir -p ../t && cp *.vsix ../t/new.vsix && cp trial/* ../t/ && ls -la *.vsix
+        run: npm ci && npm run compile && npm run package && mkdir -p ${{ runner.temp }}/t && cp *.vsix ${{ runner.temp }}/t/new.vsix && cp trial/* ${{ runner.temp }}/t/ && ls -la *.vsix
       - name: Get VS Code and ActivityWatch
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq openbox xdotool imagemagick xterm xvfb > /dev/null
-          cd ../t && curl -sL "https://update.code.visualstudio.com/latest/linux-x64/stable" | tar xz
+          cd ${{ runner.temp }}/t && curl -sL "https://update.code.visualstudio.com/latest/linux-x64/stable" | tar xz
           curl -sL -o aw.zip https://github.com/ActivityWatch/activitywatch/releases/download/v0.14.5/activitywatch-v0.14.5-linux-x86_64.zip && unzip -q aw.zip
           ls; ./VSCode-linux-x64/bin/code --version
       - name: Use it
-        run: cd ../t && xvfb-run --auto-servernum --server-args="-screen 0 1440x940x24" bash trial.sh ${{ matrix.kind }}
+        run: cd ${{ runner.temp }}/t && xvfb-run --auto-servernum --server-args="-screen 0 1440x940x24" bash trial.sh ${{ matrix.kind }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "trial-${{ matrix.kind }}", path: ../t/out}
+        with: {name: "trial-${{ matrix.kind }}", path: ${{ runner.temp }}/t/out}
